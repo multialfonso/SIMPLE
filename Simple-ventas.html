@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SIMPLE Ventas">
+<meta name="theme-color" content="#ffffff">
+<title>SIMPLE Ventas</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a1a1a'/%3E%3Ctext x='90' y='115' font-size='80' text-anchor='middle'%3E🧾%3C/text%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:#f2f2f7;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
+:root{--blue:#007aff;--red:#e53e3e;--green:#22a06b;--gray:#f2f2f7;--border:#e5e7eb;--text:#1a1a1a;--muted:#8e8e93;--sub:#6b7280}
+button{font-family:inherit;cursor:pointer;border:none;background:none;-webkit-appearance:none}
+input,select,textarea{font-family:inherit;-webkit-appearance:none;appearance:none}
+
+#app{display:flex;flex-direction:column;height:100dvh;max-width:430px;margin:0 auto;position:relative;overflow:hidden}
+.screen{display:none;flex-direction:column;height:100%;position:absolute;inset:0;background:#f2f2f7}
+.screen.active{display:flex}
+
+.hdr{display:flex;align-items:center;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,0,0,.08);gap:8px;flex-shrink:0;z-index:10}
+.hdr-title{font-size:17px;font-weight:600;color:var(--text);flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-left{font-size:17px;color:var(--blue);min-width:80px;padding:4px 0}
+.hdr-right{font-size:17px;font-weight:600;color:var(--blue);min-width:70px;text-align:right;padding:4px 0}
+.hdr-add{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+.scroll{flex:1;overflow-y:auto;padding:16px 16px 0;-webkit-overflow-scrolling:touch}
+.scroll-bottom{height:max(40px,env(safe-area-inset-bottom))}
+
+.card{background:#fff;border-radius:16px;padding:20px 16px;margin-bottom:16px}
+.card-section{background:#fff;border-radius:16px;margin-bottom:16px;overflow:hidden}
+
+.field{margin-bottom:16px}
+.field-label{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.inp{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:16px;background:#f9fafb;color:var(--text);outline:none}
+.inp:focus{border-color:var(--blue)}
+textarea.inp{resize:none;height:72px}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+
+.seg-wrap{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#f9fafb}
+.seg-btn{flex:1;padding:9px 4px;font-size:14px;color:var(--sub);text-align:center;transition:background .15s}
+.seg-btn.on{background:var(--blue);color:#fff;font-weight:600}
+
+.stepper{display:flex;align-items:center;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#f9fafb}
+.step-btn{width:46px;height:42px;font-size:22px;color:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#f9fafb}
+.step-btn:active{background:#e5e7eb}
+.step-val{flex:1;text-align:center;font-size:18px;font-weight:600;color:var(--text);border:none;background:transparent;outline:none;padding:0}
+
+.calc-box{background:var(--gray);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.calc-row{display:flex;justify-content:space-between;padding:3px 0}
+.calc-label{color:var(--sub);font-size:14px}
+.calc-val{font-weight:700;font-size:15px}
+
+.photo-wrap{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:16px;cursor:pointer;min-height:160px;display:flex;align-items:center;justify-content:center;position:relative}
+.photo-wrap img{width:100%;max-height:240px;object-fit:cover;display:block}
+.photo-placeholder{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px;color:var(--muted)}
+.photo-placeholder span:first-child{font-size:36px}
+.photo-change{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.5);color:#fff;border-radius:20px;padding:5px 12px;font-size:13px}
+
+/* Today summary */
+.summary-row{display:flex;gap:12px;margin-bottom:16px}
+.sum-card{flex:1;background:#fff;border-radius:14px;padding:14px 12px}
+.sum-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.sum-value{font-size:19px;font-weight:700;color:var(--text)}
+.sum-count{font-size:12px;color:var(--muted);margin-top:2px}
+
+.filter-row{display:flex;gap:8px;margin-bottom:16px}
+.filter-btn{border-radius:20px;background:#fff;color:var(--sub);font-size:14px;padding:6px 18px}
+.filter-btn.on{background:var(--blue);color:#fff;font-weight:600}
+
+/* Sale cards */
+.sale-card{display:flex;align-items:center;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;gap:12px;cursor:pointer}
+.sale-card:active{opacity:.7}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0}
+.thumb-ph{width:52px;height:52px;border-radius:10px;background:var(--gray);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.sale-info{flex:1;min-width:0}
+.sale-name{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sale-meta{font-size:13px;color:var(--muted);margin-top:2px}
+.badges{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+.badge-qty{background:#e0f2fe;color:#0369a1}
+.badge-disc{background:#fef3c7;color:#92400e}
+.sale-right{text-align:right;flex-shrink:0}
+.sale-price{font-size:16px;font-weight:700;color:var(--text)}
+.sale-profit{font-size:12px;font-weight:600;margin-top:2px}
+
+/* History */
+.date-group{margin-bottom:20px}
+.date-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 4px}
+.date-label{font-size:14px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.date-total{font-size:13px;color:var(--sub);text-align:right;line-height:1.4}
+.date-export{font-size:13px;color:var(--blue);font-weight:600;padding:4px 0 4px 12px}
+
+/* Detail */
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0}
+.detail-label{color:var(--sub);font-size:15px}
+.detail-val{font-size:15px;font-weight:500;color:var(--text)}
+.divider{height:1px;background:var(--gray);margin:4px 0}
+.delete-btn{width:100%;background:#fff;border-radius:16px;color:var(--red);font-size:17px;padding:14px;margin-bottom:16px}
+
+/* Product picker */
+.prod-row{display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;border-bottom:1px solid var(--gray)}
+.prod-row:last-child{border-bottom:none}
+.prod-row:active{background:#f9fafb}
+.prod-emoji{font-size:26px;width:36px;text-align:center;flex-shrink:0}
+.prod-name{font-size:16px;font-weight:600;color:var(--text)}
+.prod-sub{font-size:13px;color:var(--muted);margin-top:1px}
+.prod-price{font-size:15px;color:var(--sub);flex-shrink:0}
+.chevron{color:#c7c7cc;font-size:18px;margin-left:4px}
+
+/* Catalog */
+.cat-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--gray)}
+.cat-row:last-child{border-bottom:none}
+.cat-info{flex:1;min-width:0}
+.cat-name{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-price{font-size:13px;color:var(--sub);margin-top:1px}
+.cat-edit-btn{color:var(--blue);font-size:14px;padding:6px 10px;flex-shrink:0}
+
+/* Empty */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:80px;color:var(--muted)}
+.empty-icon{font-size:52px;margin-bottom:14px}
+.empty-title{font-size:18px;font-weight:600;color:#3d3d3d;margin-bottom:6px}
+.empty-hint{font-size:15px;color:var(--muted);margin-bottom:24px;text-align:center;padding:0 20px}
+.empty-btn{background:var(--blue);color:#fff;border-radius:14px;padding:12px 28px;font-size:16px;font-weight:600}
+
+/* Tab bar */
+.tab-bar{display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom);flex-shrink:0}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:3px;color:var(--muted);font-size:10px;font-weight:500}
+.tab.on{color:var(--blue)}
+.tab-icon{font-size:22px;line-height:1}
+
+/* Overlays */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom));width:100%;max-width:430px}
+.modal-handle{width:36px;height:4px;background:#e5e7eb;border-radius:2px;margin:0 auto 18px}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:6px;text-align:center}
+.modal-sub{font-size:14px;color:var(--sub);margin-bottom:20px;text-align:center}
+.modal-del{width:100%;background:var(--red);color:#fff;border-radius:12px;padding:13px;font-size:16px;font-weight:600;margin-bottom:10px}
+.modal-cancel{width:100%;background:var(--gray);color:var(--text);border-radius:12px;padding:13px;font-size:16px}
+
+/* Export sheet */
+.export-option{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--gray);cursor:pointer;width:100%;text-align:left}
+.export-option:last-of-type{border-bottom:none}
+.export-option:active{opacity:.6}
+.export-icon{font-size:28px;width:44px;height:44px;background:var(--gray);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.export-label{font-size:16px;font-weight:600;color:var(--text)}
+.export-sub{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* Search */
+.search-wrap{padding:12px 16px 0}
+.search-inp{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:16px;background:#f9fafb;color:var(--text);outline:none}
+
+/* Toast */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;border-radius:12px;padding:10px 20px;font-size:14px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;z-index:200;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ SCREEN: TODAY ═══ -->
+  <div id="screen-list" class="screen active">
+    <div class="hdr">
+      <span style="font-size:20px;font-weight:700;color:var(--text);flex:1" id="today-title">Hoy</span>
+      <button class="hdr-add" onclick="goPickerFromList()">+</button>
+    </div>
+    <div class="scroll">
+      <div id="summary-row" class="summary-row" style="display:none"></div>
+      <div id="filter-row" class="filter-row" style="display:none">
+        <button class="filter-btn on" onclick="setFilter('all',this)">Todas</button>
+        <button class="filter-btn" onclick="setFilter('USD',this)">USD</button>
+        <button class="filter-btn" onclick="setFilter('GTQ',this)">GTQ</button>
+      </div>
+      <div id="sales-list"></div>
+      <div class="scroll-bottom"></div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab on"    onclick="switchTab('list')"   ><div class="tab-icon">🧾</div>Hoy</div>
+      <div class="tab"       onclick="switchTab('history')"><div class="tab-icon">📅</div>Historial</div>
+      <div class="tab"       onclick="switchTab('catalog')"><div class="tab-icon">📦</div>Catálogo</div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: HISTORY ═══ -->
+  <div id="screen-history" class="screen">
+    <div class="hdr">
+      <span style="font-size:20px;font-weight:700;color:var(--text);flex:1">Historial</span>
+      <button class="export-btn" onclick="openExportSheet('all')" style="background:var(--gray);border-radius:8px;color:var(--blue);font-size:14px;font-weight:600;padding:6px 12px">↓ Exportar</button>
+    </div>
+    <div class="scroll">
+      <div id="history-list"></div>
+      <div class="scroll-bottom"></div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab"       onclick="switchTab('list')"   ><div class="tab-icon">🧾</div>Hoy</div>
+      <div class="tab on"    onclick="switchTab('history')"><div class="tab-icon">📅</div>Historial</div>
+      <div class="tab"       onclick="switchTab('catalog')"><div class="tab-icon">📦</div>Catálogo</div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: CATALOG ═══ -->
+  <div id="screen-catalog" class="screen">
+    <div class="hdr">
+      <span style="font-size:20px;font-weight:700;color:var(--text);flex:1">Catálogo</span>
+      <button class="hdr-right" onclick="openProductForm(null)">+ Nuevo</button>
+    </div>
+    <div class="scroll">
+      <div class="card-section" id="catalog-list"></div>
+      <div class="scroll-bottom"></div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab"       onclick="switchTab('list')"   ><div class="tab-icon">🧾</div>Hoy</div>
+      <div class="tab"       onclick="switchTab('history')"><div class="tab-icon">📅</div>Historial</div>
+      <div class="tab on"    onclick="switchTab('catalog')"><div class="tab-icon">📦</div>Catálogo</div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: PICKER ═══ -->
+  <div id="screen-picker" class="screen">
+    <div class="hdr">
+      <button class="hdr-left" onclick="back()">‹ Cancelar</button>
+      <span class="hdr-title">Seleccionar Producto</span>
+      <div style="min-width:80px"></div>
+    </div>
+    <div class="search-wrap">
+      <input class="search-inp" id="picker-search" placeholder="Buscar producto…" oninput="renderPicker()" autocomplete="off">
+    </div>
+    <div class="scroll" style="padding-top:8px">
+      <div class="card-section" id="picker-list"></div>
+      <div class="scroll-bottom"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: SALE FORM ═══ -->
+  <div id="screen-form" class="screen">
+    <div class="hdr">
+      <button class="hdr-left" id="form-back-btn" onclick="formBack()">‹ Productos</button>
+      <span class="hdr-title" id="form-title">Nueva Venta</span>
+      <button class="hdr-right" onclick="saveSale()">Guardar</button>
+    </div>
+    <div class="scroll">
+      <div class="photo-wrap" onclick="document.getElementById('photo-input').click()">
+        <div class="photo-placeholder" id="photo-placeholder"><span>📷</span><span style="font-size:15px;color:var(--muted)">Agregar foto</span></div>
+        <img id="photo-preview" style="display:none">
+        <div class="photo-change" id="photo-change" style="display:none">Cambiar foto</div>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(this)">
+      <div class="card">
+        <div class="field">
+          <div class="field-label">Producto *</div>
+          <input class="inp" id="f-name" placeholder="Nombre del producto" oninput="updateCalc()">
+        </div>
+        <div class="field">
+          <div class="field-label">Cantidad</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adjustQty(-1)">−</button>
+            <input class="step-val" id="f-qty" type="number" inputmode="numeric" value="1" min="1" oninput="updateCalc()">
+            <button class="step-btn" onclick="adjustQty(1)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Moneda</div>
+          <div class="seg-wrap">
+            <button class="seg-btn on" id="seg-usd" onclick="setCurrency('USD')">$ Dólares</button>
+            <button class="seg-btn"    id="seg-gtq" onclick="setCurrency('GTQ')">Q Quetzales</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Costo c/u</div>
+          <input class="inp" id="f-cost" type="number" inputmode="decimal" placeholder="0.00" oninput="updateCalc()">
+        </div>
+        <div class="field">
+          <div class="field-label">Precio de Venta c/u *</div>
+          <input class="inp" id="f-price" type="number" inputmode="decimal" placeholder="0.00" oninput="updateCalc()">
+        </div>
+        <div class="field">
+          <div class="field-label">Descuento %</div>
+          <input class="inp" id="f-disc" type="number" inputmode="decimal" placeholder="0 (opcional)" oninput="updateCalc()">
+        </div>
+        <div id="calc-box" class="calc-box" style="display:none"></div>
+        <div class="field">
+          <div class="field-label">Fecha *</div>
+          <input class="inp" id="f-date" type="date">
+        </div>
+        <div class="field">
+          <div class="field-label">Método de Pago</div>
+          <select class="inp" id="f-pay">
+            <option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option><option>PayPal</option><option>Otro</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <div class="field-label">Notas</div>
+          <textarea class="inp" id="f-notes" placeholder="Opcional…"></textarea>
+        </div>
+      </div>
+      <div class="scroll-bottom"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: DETAIL ═══ -->
+  <div id="screen-detail" class="screen">
+    <div class="hdr">
+      <button class="hdr-left" id="detail-back-btn" onclick="detailBack()">‹ Ventas</button>
+      <span class="hdr-title">Detalle</span>
+      <button class="hdr-right" onclick="editCurrentSale()">Editar</button>
+    </div>
+    <div class="scroll">
+      <img id="detail-photo" style="display:none;width:100%;max-height:240px;object-fit:cover;border-radius:16px;margin-bottom:16px">
+      <div class="card" id="detail-card"></div>
+      <button class="delete-btn" onclick="confirmDelete()">Eliminar Venta</button>
+      <div class="scroll-bottom"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: PRODUCT FORM ═══ -->
+  <div id="screen-pform" class="screen">
+    <div class="hdr">
+      <button class="hdr-left" onclick="showScreen('catalog')">‹ Cancelar</button>
+      <span class="hdr-title" id="pform-title">Nuevo Producto</span>
+      <button class="hdr-right" onclick="saveProduct()">Guardar</button>
+    </div>
+    <div class="scroll">
+      <div class="card">
+        <div class="field">
+          <div class="field-label">Emoji / Icono</div>
+          <input class="inp" id="pf-emoji" placeholder="📦" maxlength="4">
+        </div>
+        <div class="field">
+          <div class="field-label">Nombre *</div>
+          <input class="inp" id="pf-name" placeholder="Nombre del producto">
+        </div>
+        <div class="field">
+          <div class="field-label">Descripción</div>
+          <input class="inp" id="pf-sub" placeholder="Opcional">
+        </div>
+        <div class="field">
+          <div class="field-label">Moneda</div>
+          <div class="seg-wrap">
+            <button class="seg-btn on" id="pf-seg-usd" onclick="setPfCurrency('USD')">$ USD</button>
+            <button class="seg-btn"    id="pf-seg-gtq" onclick="setPfCurrency('GTQ')">Q GTQ</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Costo</div>
+          <input class="inp" id="pf-cost" type="number" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <div class="field-label">Precio base</div>
+          <input class="inp" id="pf-price" type="number" inputmode="decimal" placeholder="0.00">
+        </div>
+      </div>
+      <button id="pf-delete-btn" style="display:none;width:100%;background:#fff;border-radius:16px;color:var(--red);font-size:17px;padding:14px;margin-bottom:16px" onclick="deleteProduct()">Eliminar Producto</button>
+      <div class="scroll-bottom"></div>
+    </div>
+  </div>
+
+  <!-- Delete confirm overlay -->
+  <div class="overlay" id="del-overlay">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">¿Eliminar esta venta?</div>
+      <div class="modal-sub">Esta acción no se puede deshacer.</div>
+      <button class="modal-del" onclick="doDelete()">Eliminar</button>
+      <button class="modal-cancel" onclick="closeOverlay('del-overlay')">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Export options overlay -->
+  <div class="overlay" id="export-overlay">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="export-title">Exportar ventas</div>
+      <div class="modal-sub" id="export-sub">Elige el formato</div>
+      <button class="export-option" onclick="doExport('xlsx')">
+        <div class="export-icon">📊</div>
+        <div><div class="export-label">Excel (.xlsx)</div><div class="export-sub">Para abrir en Numbers o Excel</div></div>
+      </button>
+      <button class="export-option" onclick="doExport('csv')">
+        <div class="export-icon">📄</div>
+        <div><div class="export-label">CSV (.csv)</div><div class="export-sub">Compatible con cualquier app</div></div>
+      </button>
+      <button class="export-option" onclick="doExport('json')">
+        <div class="export-icon">🗂️</div>
+        <div><div class="export-label">JSON (.json)</div><div class="export-sub">Respaldo completo de datos</div></div>
+      </button>
+      <button class="modal-cancel" style="margin-top:12px" onclick="closeOverlay('export-overlay')">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ─── CATALOG DEFAULTS ────────────────────────────────────────────────────────
+const DEFAULT_PRODUCTS = [
+  {id:"backpack",  name:"The Backpack",       sub:"Daypack with Front Pocket",  price:169, currency:"USD", emoji:"🎒"},
+  {id:"tote",      name:"The Tote",           sub:"Leather Shoulder Bag",       price:139, currency:"USD", emoji:"👜"},
+  {id:"duffle",    name:"The Duffle",         sub:"Leather Weekender",          price:189, currency:"USD", emoji:"💼"},
+  {id:"satchel",   name:"The Satchel",        sub:"Leather Crossbody",          price:109, currency:"USD", emoji:"👝"},
+  {id:"crossbody", name:"The Crossbody",      sub:"Leather Zip Pouch",          price:95,  currency:"USD", emoji:"👜"},
+  {id:"envelope",  name:"The Envelope",       sub:"Slim Leather Case",          price:109, currency:"USD", emoji:"💛"},
+  {id:"passport",  name:"The Passport",       sub:"Travel Wallet",              price:45,  currency:"USD", emoji:"🛂"},
+  {id:"wallet",    name:"The Wallet",         sub:"Unconventional Bifold",      price:39,  currency:"USD", emoji:"👛"},
+  {id:"slim",      name:"The Slim",           sub:"Leather Bifold Wallet",      price:39,  currency:"USD", emoji:"💳"},
+  {id:"magnet",    name:"The Magnet",         sub:"MagSafe Leather Wallet",     price:39,  currency:"USD", emoji:"🧲"},
+  {id:"half",      name:"The Half",           sub:"Leather Cardholder",         price:35,  currency:"USD", emoji:"🗂️"},
+  {id:"womens",    name:"The Women's Wallet", sub:"Long Leather Wallet",        price:45,  currency:"USD", emoji:"👛"},
+  {id:"tee",       name:"The Workshop Tee",   sub:"Artesanalmente SIMPLE",      price:28,  currency:"USD", emoji:"👕"},
+  {id:"shield",    name:"The SIMPLE Shield",  sub:"Merch",                      price:22,  currency:"USD", emoji:"🛡️"},
+  {id:"care",      name:"SIMPLE Care",        sub:"Leather Conditioning Balm",  price:12,  currency:"USD", emoji:"🧴"},
+  {id:"custom",    name:"Personalizado",      sub:"",                           price:0,   currency:"USD", emoji:"✏️"},
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let sales    = JSON.parse(localStorage.getItem('simple-sales-v2') || '[]');
+let products = JSON.parse(localStorage.getItem('simple-products-v1') || 'null') || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+let currentSale    = null;
+let editingSaleId  = null;
+let editingProductId = null;
+let currentCurrency = 'USD';
+let pfCurrency      = 'USD';
+let filterCurrency  = 'all';
+let currentTab      = 'list';
+let detailFromTab   = 'list';
+let exportDateFilter = 'all'; // 'all' or a date string
+
+function persist() {
+  localStorage.setItem('simple-sales-v2', JSON.stringify(sales));
+  localStorage.setItem('simple-products-v1', JSON.stringify(products));
+}
+
+// ─── SCREENS ─────────────────────────────────────────────────────────────────
+const ALL_SCREENS = ['list','history','catalog','picker','form','detail','pform'];
+function showScreen(name) {
+  ALL_SCREENS.forEach(s => {
+    const el = document.getElementById('screen-'+s);
+    if (el) el.classList.toggle('active', s === name);
+  });
+}
+
+function back() { showScreen(currentTab); }
+
+function switchTab(tab) {
+  currentTab = tab;
+  showScreen(tab);
+  if (tab === 'catalog') renderCatalog();
+  else if (tab === 'history') renderHistory();
+  else renderList();
+}
+
+// ─── TODAY VIEW ──────────────────────────────────────────────────────────────
+function renderList() {
+  const today = todayStr();
+  const todaySales = sales.filter(s => s.date === today);
+
+  // Title with friendly date
+  const d = new Date();
+  const label = d.toLocaleDateString('es-GT', {weekday:'long', day:'numeric', month:'long'});
+  document.getElementById('today-title').textContent = label.charAt(0).toUpperCase() + label.slice(1);
+
+  const list    = document.getElementById('sales-list');
+  const sumRow  = document.getElementById('summary-row');
+  const filterRow = document.getElementById('filter-row');
+
+  if (todaySales.length === 0) {
+    sumRow.style.display = 'none';
+    filterRow.style.display = 'none';
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🧾</div><div class="empty-title">Sin ventas hoy</div><div class="empty-hint">Toca + para registrar tu primera venta del día</div><button class="empty-btn" onclick="goPickerFromList()">+ Nueva venta</button></div>`;
+    return;
+  }
+
+  filterRow.style.display = 'flex';
+
+  // Totals for today
+  const totals = {}, counts = {};
+  todaySales.forEach(s => {
+    const fp = calcFinal(s.salePrice, s.discount) * (parseInt(s.quantity)||1);
+    totals[s.currency] = (totals[s.currency]||0) + fp;
+    counts[s.currency] = (counts[s.currency]||0) + 1;
+  });
+  sumRow.style.display = 'flex';
+  sumRow.innerHTML = Object.entries(totals).map(([c,t]) =>
+    `<div class="sum-card"><div class="sum-label">${c==='GTQ'?'Total Q':'Total USD'}</div><div class="sum-value">${fmt(t,c)}</div><div class="sum-count">${counts[c]} venta${counts[c]!==1?'s':''}</div></div>`
+  ).join('');
+
+  const filtered = filterCurrency === 'all' ? todaySales : todaySales.filter(s => s.currency === filterCurrency);
+  list.innerHTML = filtered.map((s,i) => saleCardHTML(s, i, 'list')).join('')
+    || `<div class="empty" style="padding-top:40px"><div class="empty-icon" style="font-size:36px">🔍</div><div class="empty-hint">No hay ventas en ${filterCurrency} hoy</div></div>`;
+}
+
+function setFilter(f, btn) {
+  filterCurrency = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('on', b===btn));
+  renderList();
+}
+
+// ─── HISTORY VIEW ────────────────────────────────────────────────────────────
+function renderHistory() {
+  const container = document.getElementById('history-list');
+  if (sales.length === 0) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">Sin ventas aún</div><div class="empty-hint">Las ventas se archivarán aquí por fecha</div></div>`;
+    return;
+  }
+
+  // Group by date, sorted descending
+  const groups = {};
+  sales.forEach(s => {
+    if (!groups[s.date]) groups[s.date] = [];
+    groups[s.date].push(s);
+  });
+  const dates = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+  container.innerHTML = dates.map(date => {
+    const daySales = groups[date];
+    const totals = {};
+    daySales.forEach(s => {
+      const fp = calcFinal(s.salePrice, s.discount) * (parseInt(s.quantity)||1);
+      totals[s.currency] = (totals[s.currency]||0) + fp;
+    });
+    const totalStr = Object.entries(totals).map(([c,t]) => fmt(t,c)).join(' · ');
+    const dateLabel = fmtDate(date);
+    const cards = daySales.map((s,i) => saleCardHTML(s, i, 'history', date)).join('');
+    return `<div class="date-group">
+      <div class="date-header">
+        <span class="date-label">${dateLabel}</span>
+        <div style="display:flex;align-items:center;gap:4px">
+          <span class="date-total">${totalStr}</span>
+          <button class="date-export" onclick="openExportSheet('${date}')">↓</button>
+        </div>
+      </div>
+      ${cards}
+    </div>`;
+  }).join('');
+}
+
+// ─── SALE CARD HTML ──────────────────────────────────────────────────────────
+function saleCardHTML(s, i, fromTab, date) {
+  const qty  = parseInt(s.quantity)||1;
+  const fpU  = calcFinal(s.salePrice, s.discount);
+  const fp   = fpU * qty;
+  const prU  = s.cost ? fpU - parseFloat(s.cost) : null;
+  const pr   = prU != null ? prU * qty : null;
+  const prod = products.find(p => p.id === s.productId);
+  const thumb = s.photo
+    ? `<img class="thumb" src="${s.photo}">`
+    : `<div class="thumb-ph">${prod?.emoji||'📦'}</div>`;
+  const profitHtml = pr != null
+    ? `<div class="sale-profit" style="color:${pr>=0?'var(--green)':'var(--red)'};">${pr>=0?'+':''}${fmt(pr,s.currency)}</div>` : '';
+  const badges = [
+    qty > 1 ? `<span class="badge badge-qty">×${qty}</span>` : '',
+    s.discount ? `<span class="badge badge-disc">-${s.discount}%</span>` : ''
+  ].filter(Boolean).join('');
+  const dateParam = date ? `,'${date}'` : '';
+  return `<div class="sale-card" onclick="openDetail('${s.id}','${fromTab}'${dateParam})">
+    ${thumb}
+    <div class="sale-info">
+      <div class="sale-name">${esc(s.productName)}</div>
+      <div class="sale-meta">${s.date} · ${s.paymentMethod}</div>
+      ${badges ? `<div class="badges">${badges}</div>` : ''}
+    </div>
+    <div class="sale-right">
+      <div class="sale-price">${fmt(fp,s.currency)}</div>
+      ${profitHtml}
+    </div>
+  </div>`;
+}
+
+// ─── PICKER ──────────────────────────────────────────────────────────────────
+function goPickerFromList() {
+  document.getElementById('picker-search').value = '';
+  renderPicker();
+  showScreen('picker');
+}
+
+function renderPicker() {
+  const q = document.getElementById('picker-search').value.toLowerCase();
+  const filtered = products.filter(p => p.name.toLowerCase().includes(q) || (p.sub||'').toLowerCase().includes(q));
+  document.getElementById('picker-list').innerHTML = filtered.map(p =>
+    `<div class="prod-row" onclick="selectProduct('${p.id}')">
+      <span class="prod-emoji">${p.emoji}</span>
+      <div style="flex:1;min-width:0"><div class="prod-name">${esc(p.name)}</div>${p.sub?`<div class="prod-sub">${esc(p.sub)}</div>`:''}</div>
+      ${p.price?`<span class="prod-price">${fmt(p.price,p.currency||'USD')}</span>`:''}
+      <span class="chevron">›</span>
+    </div>`
+  ).join('');
+}
+
+function selectProduct(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  editingSaleId = null;
+  resetForm();
+  document.getElementById('f-name').value  = p.name + (p.sub ? ' — '+p.sub : '');
+  document.getElementById('f-cost').value  = p.cost  || '';
+  document.getElementById('f-price').value = p.price || '';
+  document.getElementById('f-date').value  = todayStr();
+  document.getElementById('form-back-btn').textContent = '‹ Productos';
+  document.getElementById('form-title').textContent = 'Nueva Venta';
+  document.getElementById('f-prodid').value = id;
+  setCurrency(p.currency || 'USD');
+  updateCalc();
+  showScreen('form');
+}
+
+// ─── SALE FORM ────────────────────────────────────────────────────────────────
+function resetForm() {
+  ['f-name','f-cost','f-price','f-disc','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-qty').value  = 1;
+  document.getElementById('f-date').value = todayStr();
+  document.getElementById('f-pay').value  = 'Efectivo';
+  document.getElementById('f-prodid').value = '';
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('photo-preview').src = '';
+  document.getElementById('photo-placeholder').style.display = 'flex';
+  document.getElementById('photo-change').style.display = 'none';
+  document.getElementById('calc-box').style.display = 'none';
+  setCurrency('USD', false);
+}
+
+function formBack() {
+  if (editingSaleId !== null) { showScreen(detailFromTab); }
+  else { document.getElementById('picker-search').value=''; renderPicker(); showScreen('picker'); }
+}
+
+function setCurrency(c, update=true) {
+  currentCurrency = c;
+  document.getElementById('seg-usd').classList.toggle('on', c==='USD');
+  document.getElementById('seg-gtq').classList.toggle('on', c==='GTQ');
+  if (update) updateCalc();
+}
+
+function adjustQty(delta) {
+  const el = document.getElementById('f-qty');
+  el.value = Math.max(1, (parseInt(el.value)||1) + delta);
+  updateCalc();
+}
+
+function updateCalc() {
+  const price = parseFloat(document.getElementById('f-price').value);
+  const cost  = parseFloat(document.getElementById('f-cost').value);
+  const disc  = parseFloat(document.getElementById('f-disc').value);
+  const qty   = Math.max(1, parseInt(document.getElementById('f-qty').value)||1);
+  const box   = document.getElementById('calc-box');
+  if (isNaN(price)) { box.style.display='none'; return; }
+  const fpU = isNaN(disc) ? price : price*(1-disc/100);
+  const fp  = fpU * qty;
+  const pr  = !isNaN(cost) ? (fpU - cost) * qty : null;
+  let html = '';
+  if (qty > 1) html += `<div class="calc-row"><span class="calc-label">Precio c/u</span><span class="calc-val" style="color:var(--sub);font-size:14px">${fmt(fpU,currentCurrency)}</span></div>`;
+  html += `<div class="calc-row"><span class="calc-label">${qty>1?`Total (×${qty})`:'Precio final'}</span><span class="calc-val">${fmt(fp,currentCurrency)}</span></div>`;
+  if (pr != null) html += `<div class="calc-row"><span class="calc-label">Ganancia${qty>1?` (×${qty})`:''}</span><span class="calc-val" style="color:${pr>=0?'var(--green)':'var(--red)'}">${fmt(pr,currentCurrency)}</span></div>`;
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('photo-preview');
+    img.src = e.target.result; img.style.display = 'block';
+    document.getElementById('photo-placeholder').style.display = 'none';
+    document.getElementById('photo-change').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveSale() {
+  const name  = document.getElementById('f-name').value.trim();
+  const price = document.getElementById('f-price').value;
+  const date  = document.getElementById('f-date').value;
+  if (!name || !price || !date) { showToast('Completa los campos requeridos'); return; }
+  const photoSrc = document.getElementById('photo-preview').src;
+  const sale = {
+    id: editingSaleId || Date.now(),
+    productId:   document.getElementById('f-prodid').value,
+    productName: name,
+    photo:       (photoSrc && photoSrc !== window.location.href) ? photoSrc : null,
+    quantity:    document.getElementById('f-qty').value || '1',
+    currency:    currentCurrency,
+    cost:        document.getElementById('f-cost').value,
+    salePrice:   price,
+    discount:    document.getElementById('f-disc').value,
+    date,
+    paymentMethod: document.getElementById('f-pay').value,
+    notes:       document.getElementById('f-notes').value,
+  };
+  if (editingSaleId !== null) {
+    const idx = sales.findIndex(s => s.id === editingSaleId);
+    if (idx !== -1) sales[idx] = sale;
+  } else {
+    sales.unshift(sale);
+  }
+  persist();
+  editingSaleId = null;
+  renderList();
+  if (currentTab === 'history') renderHistory();
+  showScreen(currentTab === 'history' ? 'history' : 'list');
+  showToast('Venta guardada ✓');
+}
+
+// ─── DETAIL ──────────────────────────────────────────────────────────────────
+function openDetail(saleId, fromTab, date) {
+  currentSale   = sales.find(s => String(s.id) === String(saleId));
+  detailFromTab = fromTab || 'list';
+  if (!currentSale) return;
+  document.getElementById('detail-back-btn').textContent = fromTab === 'history' ? '‹ Historial' : '‹ Hoy';
+  renderDetail();
+  showScreen('detail');
+}
+
+function detailBack() { showScreen(detailFromTab); }
+
+function renderDetail() {
+  const s   = currentSale;
+  const qty = parseInt(s.quantity)||1;
+  const fpU = calcFinal(s.salePrice, s.discount);
+  const fp  = fpU * qty;
+  const prU = s.cost ? fpU - parseFloat(s.cost) : null;
+  const pr  = prU != null ? prU * qty : null;
+  const photo = document.getElementById('detail-photo');
+  if (s.photo) { photo.src = s.photo; photo.style.display = 'block'; }
+  else photo.style.display = 'none';
+  document.getElementById('detail-card').innerHTML = `
+    <div style="font-size:21px;font-weight:700;color:var(--text);margin-bottom:4px">${esc(s.productName)}</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:12px">${fmtDate(s.date)} · ${s.paymentMethod}</div>
+    <div class="divider"></div>
+    ${dr('Moneda', s.currency)}
+    ${dr('Cantidad', qty)}
+    ${s.cost ? dr('Costo c/u', fmt(s.cost, s.currency)) : ''}
+    ${dr('Precio venta c/u', fmt(s.salePrice, s.currency))}
+    ${s.discount ? dr('Descuento', s.discount+'%') : ''}
+    ${qty>1 ? dr('Precio c/u (final)', fmt(fpU, s.currency)) : ''}
+    ${dr(qty>1?`Total (×${qty})`:'Precio final', fmt(fp, s.currency), true)}
+    ${pr!=null ? drColor('Ganancia'+(qty>1?` (×${qty})`:''), fmt(pr,s.currency), pr>=0?'var(--green)':'var(--red)') : ''}
+    ${s.notes ? `<div class="divider"></div><div style="font-size:12px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px">Notas</div><div style="font-size:15px;color:#374151;line-height:1.5">${esc(s.notes)}</div>` : ''}
+  `;
+}
+
+function dr(label, val, bold=false) {
+  return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-val"${bold?' style="font-weight:700"':''}>${val}</span></div>`;
+}
+function drColor(label, val, color) {
+  return `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-val" style="color:${color};font-weight:600">${val}</span></div>`;
+}
+
+function editCurrentSale() {
+  const s = currentSale;
+  editingSaleId = s.id;
+  currentCurrency = s.currency;
+  document.getElementById('f-name').value  = s.productName;
+  document.getElementById('f-qty').value   = s.quantity || '1';
+  document.getElementById('f-cost').value  = s.cost || '';
+  document.getElementById('f-price').value = s.salePrice || '';
+  document.getElementById('f-disc').value  = s.discount || '';
+  document.getElementById('f-date').value  = s.date;
+  document.getElementById('f-pay').value   = s.paymentMethod;
+  document.getElementById('f-notes').value = s.notes || '';
+  document.getElementById('f-prodid').value = s.productId || '';
+  setCurrency(s.currency, false);
+  const img = document.getElementById('photo-preview');
+  if (s.photo) {
+    img.src = s.photo; img.style.display = 'block';
+    document.getElementById('photo-placeholder').style.display = 'none';
+    document.getElementById('photo-change').style.display = 'block';
+  } else {
+    img.style.display = 'none'; img.src = '';
+    document.getElementById('photo-placeholder').style.display = 'flex';
+    document.getElementById('photo-change').style.display = 'none';
+  }
+  document.getElementById('form-back-btn').textContent = '‹ Cancelar';
+  document.getElementById('form-title').textContent = 'Editar Venta';
+  updateCalc();
+  showScreen('form');
+}
+
+function confirmDelete() { document.getElementById('del-overlay').classList.add('open'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+function doDelete() {
+  sales = sales.filter(s => s.id !== currentSale.id);
+  persist();
+  closeOverlay('del-overlay');
+  if (detailFromTab === 'history') { renderHistory(); showScreen('history'); }
+  else { renderList(); showScreen('list'); }
+  showToast('Venta eliminada');
+}
+
+// ─── CATALOG ─────────────────────────────────────────────────────────────────
+function renderCatalog() {
+  document.getElementById('catalog-list').innerHTML = products.map(p => {
+    const priceLabel = p.price ? fmt(p.price, p.currency||'USD') : '—';
+    const costLabel  = p.cost  ? ` · Costo: ${fmt(p.cost, p.currency||'USD')}` : '';
+    return `<div class="cat-row">
+      <span style="font-size:24px;width:32px;text-align:center;flex-shrink:0">${p.emoji}</span>
+      <div class="cat-info"><div class="cat-name">${esc(p.name)}</div><div class="cat-price">${p.sub?esc(p.sub)+' · ':''}${priceLabel}${costLabel}</div></div>
+      <button class="cat-edit-btn" onclick="openProductForm('${p.id}')">Editar</button>
+    </div>`;
+  }).join('');
+}
+
+function setPfCurrency(c) {
+  pfCurrency = c;
+  document.getElementById('pf-seg-usd').classList.toggle('on', c==='USD');
+  document.getElementById('pf-seg-gtq').classList.toggle('on', c==='GTQ');
+}
+
+function openProductForm(id) {
+  editingProductId = id;
+  const p = id ? products.find(x => x.id === id) : null;
+  document.getElementById('pform-title').textContent = p ? 'Editar Producto' : 'Nuevo Producto';
+  document.getElementById('pf-emoji').value = p?.emoji || '';
+  document.getElementById('pf-name').value  = p?.name  || '';
+  document.getElementById('pf-sub').value   = p?.sub   || '';
+  document.getElementById('pf-cost').value  = p?.cost  || '';
+  document.getElementById('pf-price').value = p?.price || '';
+  document.getElementById('pf-delete-btn').style.display = p ? 'block' : 'none';
+  setPfCurrency(p?.currency || 'USD');
+  showScreen('pform');
+}
+
+function saveProduct() {
+  const name = document.getElementById('pf-name').value.trim();
+  if (!name) { showToast('El nombre es requerido'); return; }
+  const p = {
+    id:       editingProductId || 'p_'+Date.now(),
+    emoji:    document.getElementById('pf-emoji').value.trim() || '📦',
+    name,
+    sub:      document.getElementById('pf-sub').value.trim(),
+    cost:     document.getElementById('pf-cost').value || '',
+    price:    parseFloat(document.getElementById('pf-price').value) || 0,
+    currency: pfCurrency,
+  };
+  if (editingProductId) {
+    const idx = products.findIndex(x => x.id === editingProductId);
+    if (idx !== -1) products[idx] = p;
+  } else {
+    products.splice(products.length-1, 0, p);
+  }
+  persist(); renderCatalog(); showScreen('catalog');
+  showToast('Producto guardado ✓');
+}
+
+function deleteProduct() {
+  products = products.filter(p => p.id !== editingProductId);
+  persist(); renderCatalog(); showScreen('catalog');
+  showToast('Producto eliminado');
+}
+
+// ─── EXPORT ──────────────────────────────────────────────────────────────────
+function openExportSheet(dateFilter) {
+  exportDateFilter = dateFilter;
+  const isDate = dateFilter !== 'all';
+  const subset = isDate ? sales.filter(s => s.date === dateFilter) : sales;
+  document.getElementById('export-title').textContent = isDate ? `Exportar — ${fmtDate(dateFilter)}` : 'Exportar historial completo';
+  document.getElementById('export-sub').textContent = `${subset.length} venta${subset.length!==1?'s':''}`;
+  document.getElementById('export-overlay').classList.add('open');
+}
+
+function doExport(format) {
+  closeOverlay('export-overlay');
+  const isDate  = exportDateFilter !== 'all';
+  const subset  = isDate ? sales.filter(s => s.date === exportDateFilter) : sales;
+  const filename = isDate
+    ? `SIMPLE_${exportDateFilter}`
+    : `SIMPLE_historial_${todayStr()}`;
+
+  const rows = subset.map(s => {
+    const qty = parseInt(s.quantity)||1;
+    const fpU = calcFinal(s.salePrice, s.discount);
+    const fp  = fpU * qty;
+    const pr  = s.cost ? (fpU - parseFloat(s.cost)) * qty : '';
+    return {
+      Fecha:              s.date,
+      Producto:           s.productName,
+      Cantidad:           qty,
+      Moneda:             s.currency,
+      'Costo c/u':        s.cost ? parseFloat(s.cost) : '',
+      'Precio Venta c/u': parseFloat(s.salePrice),
+      'Descuento %':      s.discount ? parseFloat(s.discount) : '',
+      'Precio Final':     parseFloat(fp.toFixed(2)),
+      'Ganancia Total':   pr !== '' ? parseFloat(pr.toFixed(2)) : '',
+      'Método Pago':      s.paymentMethod,
+      Notas:              s.notes || '',
+    };
+  });
+
+  if (format === 'xlsx') {
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{wch:12},{wch:26},{wch:9},{wch:8},{wch:12},{wch:18},{wch:12},{wch:15},{wch:16},{wch:16},{wch:24}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Ventas SIMPLE');
+    XLSX.writeFile(wb, filename+'.xlsx');
+  } else if (format === 'csv') {
+    const header = Object.keys(rows[0]).join(',');
+    const body   = rows.map(r => Object.values(r).map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+    download(filename+'.csv', 'text/csv', header+'\n'+body);
+  } else if (format === 'json') {
+    download(filename+'.json', 'application/json', JSON.stringify(subset, null, 2));
+  }
+  showToast('Exportando…');
+}
+
+function download(name, type, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name;
+  a.click();
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function calcFinal(price, discount) {
+  const p = parseFloat(price), d = parseFloat(discount);
+  if (isNaN(p)) return 0;
+  return (!discount || isNaN(d)) ? p : p*(1-d/100);
+}
+
+function fmt(val, currency) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return '—';
+  return currency === 'GTQ'
+    ? 'Q'+n.toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2})
+    : '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '';
+  const [y,m,d] = dateStr.split('-');
+  const dt = new Date(+y, +m-1, +d);
+  return dt.toLocaleDateString('es-GT', {weekday:'long', day:'numeric', month:'long', year:'numeric'})
+    .replace(/^\w/, c => c.toUpperCase());
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+const h = document.createElement('input');
+h.type='hidden'; h.id='f-prodid';
+document.body.appendChild(h);
+
+renderList();
+</script>
+</body>
+</html>
